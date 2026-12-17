@@ -1,0 +1,38 @@
+{
+  "lang": {
+    "label": "界面语言",
+    "note": "语言选择保存在会话状态；正式接入时写入 CONFIG_STORE。"
+  },
+  "app": {
+    "title": "ThinkRAG 多语言界面演示",
+    "subtitle": "切换语言后，导航、页面标题、按钮与提示文案随之变化，业务逻辑不变。",
+    "note": "所有文案来自 locales/*.json；新增一种语言 = 新增一个 JSON 文件，不改业务代码。"
+  },
+  "nav": {
+    "query": "问答",
+    "file": "文件",
+    "settings": "设置"
+  },
+  "query": {
+    "title": "向知识库提问",
+    "placeholder": "输入你的问题…",
+    "ask": "提问",
+    "demo_answer": "（示例）这里用当前界面语言展示一段回答文案。",
+    "note": "示例回答固定，不真正调用大模型。"
+  },
+  "file": {
+    "title": "上传与管理文件",
+    "upload": "选择文件",
+    "load": "Load（先保存文件）",
+    "save": "Save（建立索引）",
+    "hint": "Load 只是把资料存进来；Save 才会切分、向量化并建立索引。"
+  },
+  "settings": {
+    "title": "系统设置",
+    "language": "界面语言",
+    "model": "大模型",
+    "api_key": "API Key",
+    "save": "保存设置",
+    "note": "密钥只保存在本地，不要提交到仓库。"
+  }
+}

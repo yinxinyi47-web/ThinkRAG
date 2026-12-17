@@ -1,0 +1,31 @@
+{
+  "demo": {
+    "title": "ThinkRAG 改善方案デモ",
+    "subtitle": "ハイブリッド保存 / マルチユーザー / チャンク比較 / 多言語 / LLM ルーティング",
+    "sidebar_title": "🧩 改善方案デモ",
+    "main_caption": "各タブは改善案の1つ（または複数）の設計に対応しています。",
+    "username": "ユーザー名",
+    "password": "パスワード",
+    "login": "ログイン",
+    "register": "登録",
+    "logout": "ログアウト",
+    "upload": "ファイルをアップロード",
+    "language": "言語",
+    "files": "マイファイル",
+    "chunks": "チャンク",
+    "routing": "LLM ルーティング",
+    "new_username": "新しいユーザー名",
+    "new_password": "パスワードを設定",
+    "current_user": "現在のユーザー",
+    "login_tab": "ログイン",
+    "register_tab": "登録",
+    "tab_storage": "① ハイブリッド保存",
+    "tab_users": "② ユーザーと権限",
+    "tab_chunks": "③ チャンク比較",
+    "tab_i18n": "④ 多言語プラグイン",
+    "tab_routing": "⑤ LLM ルーティング",
+    "tab_separation": "⑥ フロント/バックエンド分離",
+    "switch_lang": "言語を切り替え（即時）",
+    "body_note": "本文は現在中国語です。タイトル・サイドバー・タブ・ボタンは選択した言語に切り替わります。画面全体の多言語デモは 8504 を参照してください。"
+  }
+}

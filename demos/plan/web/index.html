@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ThinkRAG 整改演示 · Vue + FastAPI</title>
+<script src="/vendor/vue.global.prod.js"></script>
+<style>
+  :root { --brand: #2f6df6; --bg: #f5f7fb; --line: #e3e8f0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: var(--bg); color: #1b2434; }
+  #app { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  header h1 { font-size: 22px; margin: 0; }
+  select, input[type=text], input[type=password] { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  button { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--brand); color: #fff; cursor: pointer; font-size: 14px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  section, .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  section h2 { margin: 0 0 12px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: #5a6a84; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .msg { color: #2f6df6; font-size: 13px; min-height: 18px; margin: 8px 0 0; }
+  .chunk { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: #fbfcff; }
+  .chunk pre { white-space: pre-wrap; margin: 6px 0 0; font-family: inherit; font-size: 13px; }
+  .muted { color: #8a97ab; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>{{ t.title }}</h1>
+    <select v-model="lang" @change="loadLang">
+      <option v-for="l in languages" :key="l" :value="l">{{ l }}</option>
+    </select>
+  </header>
+
+  <div v-if="!token" class="card">
+    <h2>{{ t.login }} / {{ t.register }}</h2>
+    <div class="row">
+      <input type="text" v-model="loginUser" :placeholder="t.username" />
+      <input type="password" v-model="loginPass" :placeholder="t.password" />
+      <button @click="login">{{ t.login }}</button>
+      <button @click="register" style="background:#6b7ea6">{{ t.register }}</button>
+    </div>
+    <p class="msg">{{ message }}</p>
+  </div>
+
+  <div v-else>
+    <div class="card row" style="justify-content:space-between">
+      <span>{{ t.username }}：<b>{{ user }}</b></span>
+      <button @click="logout">{{ t.logout }}</button>
+    </div>
+
+    <section>
+      <h2>{{ t.upload }}</h2>
+      <div class="row">
+        <input type="file" @change="onFile" />
+        <button @click="upload" :disabled="!selectedFile">上传</button>
+      </div>
+      <p class="msg">{{ message }}</p>
+      <p class="muted">前端只做 HTTP 调用；文件具体存哪里、元数据写哪张表，由后端决定。</p>
+    </section>
+
+    <section>
+      <h2>{{ t.files }}（{{ files.length }}）</h2>
+      <table v-if="files.length">
+        <thead><tr><th>文件名</th><th>大小</th><th>对象键</th><th>时间</th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="f in files" :key="f.id">
+            <td>{{ f.filename }}</td>
+            <td>{{ f.size }}</td>
+            <td class="muted">{{ f.object_key }}</td>
+            <td class="muted">{{ f.created_at }}</td>
+            <td><button @click="chunkFile(f)">查看切片</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <p v-else class="muted">暂无文件，请先上传。</p>
+      <div v-if="chunks.length" style="margin-top:12px">
+        <h3>{{ t.chunks }}（{{ chunks.length }}）</h3>
+        <div class="chunk" v-for="(c, i) in chunks" :key="i">
+          <b>块 {{ i + 1 }}</b> · {{ c.length }} 字
+          <pre>{{ c }}</pre>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>{{ t.routing }}</h2>
+      <table>
+        <thead><tr><th>任务</th><th>模型顺序</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr v-for="r in routing" :key="r.task">
+            <td>{{ r.task }}</td>
+            <td>{{ r.models.join(' → ') }}</td>
+            <td class="muted">{{ r.note }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+createApp({
+  data() {
+    return {
+      t: { title: 'ThinkRAG 整改演示', login: '登录', register: '注册', logout: '退出登录', upload: '上传文件', language: '语言', files: '我的文件', chunks: '切片', routing: 'LLM 路由', username: '用户名', password: '密码' },
+      lang: 'zh', languages: ['zh'],
+      token: '', user: '',
+      loginUser: '', loginPass: '',
+      message: '',
+      selectedFile: null,
+      files: [], chunks: [], routing: []
+    };
+  },
+  mounted() {
+    this.loadLanguages().then(() => this.loadLang());
+  },
+  methods: {
+    async api(path, options = {}) {
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+      if (this.token) headers['Authorization'] = 'Bearer ' + this.token;
+      const res = await fetch(path, Object.assign({}, options, { headers }));
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (e) { data = { detail: text }; }
+      if (!res.ok) throw new Error((data && data.detail) || ('HTTP ' + res.status));
+      return data;
+    },
+    async loadLanguages() {
+      try { const d = await this.api('/api/i18n'); this.languages = d.languages; } catch (e) {}
+    },
+    async loadLang() {
+      try { const d = await this.api('/api/i18n/' + this.lang); this.t = Object.assign({}, this.t, d.demo); } catch (e) {}
+    },
+    async login() {
+      try {
+        const d = await this.api('/api/login', { method: 'POST', body: JSON.stringify({ username: this.loginUser, password: this.loginPass }) });
+        this.token = d.token; this.user = d.username; this.message = '';
+        await this.afterLogin();
+      } catch (e) { this.message = '登录失败：' + e.message; }
+    },
+    async register() {
+      try {
+        await this.api('/api/register', { method: 'POST', body: JSON.stringify({ username: this.loginUser, password: this.loginPass }) });
+        this.message = '注册成功，现在点登录';
+      } catch (e) { this.message = '注册失败：' + e.message; }
+    },
+    logout() { this.token = ''; this.user = ''; this.files = []; this.chunks = []; this.message = ''; },
+    onFile(e) { this.selectedFile = e.target.files[0] || null; },
+    readBase64(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result).split(',')[1]);
+        fr.onerror = () => reject(new Error('读取文件失败'));
+        fr.readAsDataURL(file);
+      });
+    },
+    async upload() {
+      if (!this.selectedFile) return;
+      try {
+        const b64 = await this.readBase64(this.selectedFile);
+        const d = await this.api('/api/files', { method: 'POST', body: JSON.stringify({ filename: this.selectedFile.name, content_b64: b64 }) });
+        this.message = '上传成功，对象键 ' + d.object_key;
+        await this.loadFiles();
+      } catch (e) { this.message = '上传失败：' + e.message; }
+    },
+    async loadFiles() {
+      try { this.files = await this.api('/api/files'); } catch (e) { this.message = e.message; }
+    },
+    async chunkFile(f) {
+      try {
+        const d = await this.api('/api/chunks', { method: 'POST', body: JSON.stringify({ filename: f.filename, chunk_size: 512, chunk_overlap: 64 }) });
+        this.chunks = d.chunks;
+        this.message = '切片完成：' + d.count + ' 块';
+      } catch (e) { this.message = '切片失败：' + e.message; }
+    },
+    async loadRouting() {
+      try { const d = await this.api('/api/settings/llm_routing'); this.routing = d.value; } catch (e) {}
+    },
+    async afterLogin() { await this.loadFiles(); await this.loadRouting(); }
+  }
+}).mount('#app');
+</script>
+</body>
+</html>

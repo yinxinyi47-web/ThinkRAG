@@ -1,0 +1,38 @@
+{
+  "lang": {
+    "label": "Interface language",
+    "note": "Language choice is kept in session state; the real app persists it in CONFIG_STORE."
+  },
+  "app": {
+    "title": "ThinkRAG Multilingual UI Demo",
+    "subtitle": "Switch the language and navigation, page titles, buttons and hints change — business logic stays the same.",
+    "note": "All strings come from locales/*.json. Adding a language = adding one JSON file, no code change."
+  },
+  "nav": {
+    "query": "Query",
+    "file": "File",
+    "settings": "Settings"
+  },
+  "query": {
+    "title": "Ask the knowledge base",
+    "placeholder": "Type your question…",
+    "ask": "Ask",
+    "demo_answer": "(demo) A sample answer displayed in the current UI language.",
+    "note": "The demo answer is static; no LLM call is made."
+  },
+  "file": {
+    "title": "Upload and manage files",
+    "upload": "Choose files",
+    "load": "Load (save files)",
+    "save": "Save (build index)",
+    "hint": "Load only stores the files; Save chunks, embeds and indexes them."
+  },
+  "settings": {
+    "title": "Settings",
+    "language": "Interface language",
+    "model": "LLM",
+    "api_key": "API Key",
+    "save": "Save settings",
+    "note": "Keys are stored locally only; never commit them."
+  }
+}

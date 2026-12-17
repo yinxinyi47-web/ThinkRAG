@@ -1,0 +1,31 @@
+{
+  "demo": {
+    "title": "ThinkRAG 整改方案演示台",
+    "subtitle": "混合存储 / 多用户 / 切片对比 / 多语言 / LLM 路由",
+    "sidebar_title": "🧩 整改方案演示台",
+    "main_caption": "每个标签页对应整改方案里的一条（或几条）设计；底部说明对应到正式系统的页面。",
+    "username": "用户名",
+    "password": "密码",
+    "login": "登录",
+    "register": "注册",
+    "logout": "退出登录",
+    "upload": "上传文件",
+    "language": "语言",
+    "files": "我的文件",
+    "chunks": "切片",
+    "routing": "LLM 路由",
+    "new_username": "新用户名",
+    "new_password": "设置密码",
+    "current_user": "当前用户",
+    "login_tab": "登录",
+    "register_tab": "注册",
+    "tab_storage": "① 混合存储",
+    "tab_users": "② 多用户与权限",
+    "tab_chunks": "③ 切片对比",
+    "tab_i18n": "④ 多语言插件",
+    "tab_routing": "⑤ LLM 路由",
+    "tab_separation": "⑥ 前后端分离",
+    "switch_lang": "切换语言（选完立即生效）",
+    "body_note": "正文讲解目前为中文；界面标题、侧边栏、页签、按钮等会随语言切换。完整的多语言界面演示见 8504。"
+  }
+}

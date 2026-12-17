@@ -1,0 +1,31 @@
+{
+  "demo": {
+    "title": "ThinkRAG Improvement Demo",
+    "subtitle": "Hybrid storage / multi-user / chunk compare / i18n / LLM routing",
+    "sidebar_title": "🧩 Improvement Demo",
+    "main_caption": "Each tab shows one (or more) designs from the improvement plan; the bottom notes map them to the real system pages.",
+    "username": "Username",
+    "password": "Password",
+    "login": "Log in",
+    "register": "Register",
+    "logout": "Log out",
+    "upload": "Upload file",
+    "language": "Language",
+    "files": "My files",
+    "chunks": "Chunks",
+    "routing": "LLM routing",
+    "new_username": "New username",
+    "new_password": "Set password",
+    "current_user": "Current user",
+    "login_tab": "Login",
+    "register_tab": "Register",
+    "tab_storage": "① Hybrid storage",
+    "tab_users": "② Users & permissions",
+    "tab_chunks": "③ Chunk compare",
+    "tab_i18n": "④ i18n plugins",
+    "tab_routing": "⑤ LLM routing",
+    "tab_separation": "⑥ Frontend/Backend split",
+    "switch_lang": "Switch language (instant)",
+    "body_note": "Body text is Chinese for now; titles, sidebar, tabs and buttons follow the selected language. Full UI localization demo: 8504."
+  }
+}
