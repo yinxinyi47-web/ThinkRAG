@@ -8,6 +8,7 @@ logging.getLogger().addHandler(logging.StreamHandler(stream=sys.stdout))
 # Configure the Streamlit Web Application
 import streamlit as st
 from frontend.state import init_state
+from frontend.i18n import available_languages, get_language, set_language, t, language_name
 
 if __name__ == '__main__':
 
@@ -23,23 +24,38 @@ if __name__ == '__main__':
 
     init_state()
 
+    # 界面语言切换（持久化在 SQLite config 的 ui_language）
+    with st.sidebar:
+        langs = available_languages()
+        current = get_language()
+        chosen = st.selectbox(
+            t("common.language"),
+            langs,
+            index=langs.index(current) if current in langs else 0,
+            format_func=language_name,
+            key="ui_language_select",
+        )
+        if chosen != current:
+            set_language(chosen)
+            st.rerun()
+
     pages = {
-        "Application" : [
-            st.Page("frontend/Document_QA.py", title="Query"),
+        t("nav.application"): [
+            st.Page("frontend/Document_QA.py", title=t("nav.query"), url_path="query"),
         ],
-        "Knowledge Base" : [
-           st.Page("frontend/KB_File.py", title="File"),
-           st.Page("frontend/KB_Web.py", title="Web"),
-           st.Page("frontend/KB_Manage.py", title="Manage"),
+        t("nav.knowledge_base"): [
+            st.Page("frontend/KB_File.py", title=t("nav.file"), url_path="file"),
+            st.Page("frontend/KB_Web.py", title=t("nav.web"), url_path="web"),
+            st.Page("frontend/KB_Manage.py", title=t("nav.manage"), url_path="manage"),
         ],
-        "Model & Tool" : [
-            st.Page("frontend/Model_LLM.py", title="LLM"),
-            st.Page("frontend/Model_Embed.py", title="Embed"),
-            st.Page("frontend/Model_Rerank.py", title="Rerank"),
-            st.Page("frontend/Storage.py", title="Storage"),
+        t("nav.model_tool"): [
+            st.Page("frontend/Model_LLM.py", title=t("nav.llm"), url_path="llm"),
+            st.Page("frontend/Model_Embed.py", title=t("nav.embed"), url_path="embed"),
+            st.Page("frontend/Model_Rerank.py", title=t("nav.rerank"), url_path="rerank"),
+            st.Page("frontend/Storage.py", title=t("nav.storage"), url_path="storage"),
         ],
-        "Settings" : [
-           st.Page("frontend/Setting_Advanced.py", title="Advanced"),
+        t("nav.settings"): [
+            st.Page("frontend/Setting_Advanced.py", title=t("nav.advanced"), url_path="advanced"),
         ],
     }
 

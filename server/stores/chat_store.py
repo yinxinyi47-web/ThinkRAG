@@ -1,40 +1,74 @@
-# Chat Store
+# Chat Store（Stage 4：由内存 SimpleChatStore / Redis 迁移到本地 SQLite）
+from typing import List, Optional
 
-from config import DEV_MODE, REDIS_URI, CHAT_STORE_KEY
+from llama_index.core.llms import ChatMessage
+from llama_index.core.storage.chat_store.base import BaseChatStore
+
+from config import CHAT_STORE_KEY
+from server.stores import sqlite_store
+
+
+class SQLiteChatStore(BaseChatStore):
+    """聊天记录持久化到 SQLite 的 chat_messages 表，重启后仍在。"""
+
+    @classmethod
+    def class_name(cls) -> str:
+        return "SQLiteChatStore"
+
+    def set_messages(self, key: str, messages: List[ChatMessage]) -> None:
+        data = []
+        for m in messages:
+            role = m.role.value if hasattr(m.role, "value") else str(m.role)
+            data.append((role, str(m.content)))
+        sqlite_store.chat_set(key, data)
+
+    def get_messages(self, key: str) -> List[ChatMessage]:
+        rows = sqlite_store.chat_get(key)
+        out = []
+        for r in rows:
+            try:
+                out.append(ChatMessage(role=r["role"], content=r["content"]))
+            except Exception:  # noqa: BLE001
+                continue
+        return out
+
+    def add_message(self, key: str, message: ChatMessage) -> None:
+        role = message.role.value if hasattr(message.role, "value") else str(message.role)
+        sqlite_store.chat_add(key, role, str(message.content))
+
+    def delete_messages(self, key: str) -> Optional[List[ChatMessage]]:
+        rows = sqlite_store.chat_delete(key)
+        if not rows:
+            return None
+        return [ChatMessage(role=r["role"], content=r["content"]) for r in rows]
+
+    def delete_message(self, key: str, idx: int) -> Optional[ChatMessage]:
+        msgs = self.get_messages(key)
+        if idx < 0 or idx >= len(msgs):
+            return None
+        removed = msgs.pop(idx)
+        self.set_messages(key, msgs)
+        return removed
+
+    def delete_last_message(self, key: str) -> Optional[ChatMessage]:
+        msgs = self.get_messages(key)
+        if not msgs:
+            return None
+        removed = msgs.pop()
+        self.set_messages(key, msgs)
+        return removed
+
+    def get_keys(self) -> List[str]:
+        return sqlite_store.chat_keys()
+
 
 def create_chat_memory():
+    from llama_index.core.memory import ChatMemoryBuffer
+    return ChatMemoryBuffer.from_defaults(
+        token_limit=3000,
+        chat_store=SQLiteChatStore(),
+        chat_store_key=CHAT_STORE_KEY,
+    )
 
-    if DEV_MODE:
-        # Development environment: SimpleChatStore
-        # https://docs.llamaindex.ai/en/stable/module_guides/storing/chat_stores/
-        from llama_index.core.storage.chat_store import SimpleChatStore
-        from llama_index.core.memory import ChatMemoryBuffer
-
-        simple_chat_store = SimpleChatStore()
-
-        simple_chat_memory = ChatMemoryBuffer.from_defaults(
-            token_limit=3000,
-            chat_store=simple_chat_store,
-            chat_store_key=CHAT_STORE_KEY,
-        )
-        return simple_chat_memory
-    else:
-        # Production environment: Redis
-        # https://docs.llamaindex.ai/en/stable/examples/vector_stores/RedisIndexDemo/
-
-        # Start redis locally:
-        # docker run --name redis-vecdb -d -p 6379:6379 -p 8001:8001 redis/redis-stack:latest
-
-        from llama_index.core.memory import ChatMemoryBuffer
-        from llama_index.storage.chat_store.redis import RedisChatStore
-        
-        redis_chat_store = RedisChatStore(redis_url=REDIS_URI, ttl=3600)
-
-        redis_chat_memory = ChatMemoryBuffer.from_defaults(
-            token_limit=3000,
-            chat_store=redis_chat_store,
-            chat_store_key=CHAT_STORE_KEY,
-        )
-        return redis_chat_memory
 
 CHAT_MEMORY = create_chat_memory()

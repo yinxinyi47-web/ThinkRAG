@@ -1,40 +1,50 @@
+import os
+import pandas as pd
 import streamlit as st
-import socket
-from config import THINKRAG_ENV
+from config import THINKRAG_ENV, SQLITE_PATH, FILE_STORAGE, RUSTFS_ENDPOINT, RUSTFS_BUCKET, DATA_DIR
+from frontend.i18n import t
+from server.stores import object_store
 
 
-st.header("Storage")
+st.header(t("nav.storage"))
 st.caption("All your data is stored in local file system or the database you configured.",
     help="You may change the storage settings in the config.py file.",
 )
 
-embedding_settings = st.container(border=True)
-with embedding_settings:
-    st.info("You are running ThinkRAG in " + THINKRAG_ENV + " mode.")
-    def _redis_reachable(host="localhost", port=6379, timeout=0.3) -> bool:
-        try:
-            with socket.create_connection((host, port), timeout=timeout):
-                return True
-        except OSError:
-            return False
+ok_rustfs, rustfs_info = object_store.rustfs_status()
+sqlite_exists = os.path.exists(SQLITE_PATH)
 
-    if THINKRAG_ENV == "production" and not _redis_reachable():
-        st.warning(
-            "Production mode 需要 Redis（localhost:6379），但当前无法连接。"
-        )
-        st.caption(
-            "WSL/Ubuntu 修复：sudo apt install -y redis-server redis-tools ; "
-            "redis-server --daemonize yes ; redis-cli ping（应返回 PONG）"
-        )
+st.subheader("存储后端状态 / Storage backends")
+st.dataframe(
+    pd.DataFrame([
+        {
+            "层": "原始文件 / Raw files",
+            "配置": f"{FILE_STORAGE} · {RUSTFS_ENDPOINT} / {RUSTFS_BUCKET}" if FILE_STORAGE == "rustfs"
+                    else f"local · {DATA_DIR}/",
+            "状态": ("✅ " + rustfs_info) if ok_rustfs else ("⚠️ " + rustfs_info),
+        },
+        {
+            "层": "结构化数据 / Structured data (SQLite)",
+            "配置": SQLITE_PATH,
+            "状态": "✅ 已创建" if sqlite_exists else "（启动后自动创建）",
+        },
+        {
+            "层": "向量索引 / Vector index",
+            "配置": "storage/ (SimpleVectorStore/persisted JSON)",
+            "状态": "✅",
+        },
+    ]),
+    hide_index=True,
+)
 
-    st.dataframe(data={
-        "Storage Type": ["Vector Store","Doc Store","Index Store","Chat Store","Config Store"],
-        "Development": ["Simple Vector Store","Simple Document Store","Simple Index Store","Simple Chat Store (in memory)","Simple KV Store"],
-        "Production": ["Chroma","Redis","Redis","Redis","Simple KV Store"],
-        #"Enterprise": ["Elasticsearch","MongoDB","MongoDB","Redis","Simple KV Store"],
-     },hide_index=True)
-    
-    st.caption("You may change the storage settings in the config.py file.")
-    st.caption("`Development Mode` uses local storage which means you need not install any extra tools. All the data is stored as local files in the 'storage' directory where you run ThinkRAG.")
-    st.caption("`Production Mode`: is recommended to use for production on your laptop. You need a redis instance, either running locally or using a cloud service.")
-    st.caption("If you want to deploy ThinkRAG on a server and handle large volume of data, please contact the author of ThinkRAG (wzdavid@gmail.com)")
+st.divider()
+st.info("You are running ThinkRAG in " + THINKRAG_ENV + " mode.")
+st.dataframe(data={
+    "Storage Type": ["Vector Store", "Doc Store", "Index Store", "Chat Store", "Config Store"],
+    "Development / Stage 4": ["Simple Vector Store", "Simple Document Store", "Simple Index Store",
+                              "SQLite (chat_messages)", "SQLite (config)"],
+}, hide_index=True)
+if not ok_rustfs:
+    st.warning("RustFS 不可用：请先启动 RustFS（E:\\rustfs\\start_rustfs.ps1），"
+               "或设置环境变量 THINKRAG_FILE_STORAGE=local 切回本地 data/ 目录。")
+st.caption("`Development Mode` uses local storage. Stage 4: 文件本体存 RustFS，配置/会话/文档清单存 SQLite (storage/thinkrag.db)。")

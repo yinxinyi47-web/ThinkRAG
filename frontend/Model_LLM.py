@@ -3,12 +3,11 @@ from config import LLM_API_LIST
 import server.models.ollama as ollama
 from server.stores.config_store import CONFIG_STORE
 from server.models.llm_api import check_openai_llm
+from frontend.i18n import t
 from frontend.state import init_llm_sp, init_ollama_endpoint, init_api_base, init_api_model, init_api_key, create_llm_instance
 
-st.header("Large Language Model")
-st.caption("Support local models from Ollama and OpenAI compatible LLM APIs.",
-    help="Large language models (LLMs) are powerful models that can generate human-like text based on the input they receive. LLMs can be used for a wide range of natural language processing tasks, including text generation, question answering, and summarization.",
-)
+st.header(t("llm.title"))
+st.caption(t("llm.caption"), help=t("llm.help"))
 
 init_llm_sp()
 
@@ -41,7 +40,7 @@ def save_current_llm_info():
                 "api_key_valid": st.session_state[api_key + "_valid"],
             })
         else:
-            st.warning("Please fill in all the required fields")
+            st.warning(t("llm.fill_fields"))
 
 def update_llm_service_provider():
     selected_option = st.session_state["llm_service_provider"]
@@ -58,7 +57,7 @@ def init_llm_options():
     col1, _, col2 = st.columns([5, 4, 1], vertical_alignment="bottom")
     with col1:
         option = st.selectbox(
-            "Please select one of the options.",
+            t("llm.select_provider"),
             llm_options,
             index=llm_options.index(st.session_state.llm_service_provider_selected),
             key="llm_service_provider",
@@ -88,7 +87,7 @@ def change_ollama_endpoint():
         })
         save_current_llm_info()
     else:
-        st.warning("Failed to connect to Ollama")
+        st.warning(t("llm.ollama_not_running"))
 
 def change_ollama_model():
     st.session_state.ollama_model_selected = st.session_state.ollama_model_name
@@ -166,16 +165,16 @@ def llm_configuration_page():
     llm_api_settings = st.container(border=True)
     with llm_api_settings:
         if option == "Ollama":
-            st.subheader("Configure for Ollama")
+            st.subheader(t("llm.configure_for", provider="Ollama"))
             st.text_input(
-                "Ollama Endpoint",
+                t("llm.ollama_endpoint"),
                 key="ollama_endpoint",
                 value=st.session_state.ollama_api_url,
                 on_change=change_ollama_endpoint,
             )
             if ollama.is_alive():
                 ollama.get_model_list()
-                st.write("🟢 Ollama is running")
+                st.write(t("llm.ollama_running"))
                 models = st.session_state.ollama_models if "ollama_models" in st.session_state else []
                 if models and len(models) > 0:
                     default_index = 0
@@ -183,40 +182,40 @@ def llm_configuration_page():
                     if selected in models:
                         default_index = models.index(selected)
                     st.selectbox(
-                        'Local LLM',
+                        t("llm.local_llm"),
                         models,
                         index=default_index,
-                        help='Select locally deployed LLM from Ollama',
+                        help=t('llm.ollama_help'),
                         on_change=change_ollama_model,
                         key='ollama_model_name',
                     )
                 else:
-                    st.warning("No local Ollama models found. Please pull models via Ollama CLI, e.g. `ollama pull llama3`.")
+                    st.warning(t("llm.no_ollama_models"))
             else:
-                st.write("🔴 Ollama is not running")
+                st.write(t("llm.ollama_not_running"))
 
             st.button(
-                "Refresh models",
+                t("llm.refresh_models"),
                 on_click=ollama.get_model_list,
                 help="Refresh the list of available models from the Ollama API.",
             )
             
         else: # OpenAI, Zhipu, Moonshot, Deepseek
-            st.subheader(f"Configure for {llm['provider']}")
+            st.subheader(t("llm.configure_for", provider=llm["provider"]))
             st.text_input(
-                "Base URL",
+                t("llm.base_url"),
                 key="llm_api_endpoint",
                 value=st.session_state[option + "_api_base"],
                 on_change=change_llm_api_base,
             )
             st.text_input(
-                "API key",
+                t("llm.api_key"),
                 key="llm_api_key",
                 value=st.session_state[option + "_api_key"],
                 type="password",
                 on_change=change_llm_api_key,
             )
-            st.selectbox('Choose LLM API', llm['models'],
+            st.selectbox(t("llm.choose_model"), llm['models'],
                         help='Choose LLMs API service',
                         on_change=change_llm_api_model,
                         key='llm_api_model',
@@ -227,13 +226,13 @@ def show_llm_instance():
     create_llm_instance()
     if st.session_state.llm is not None:
         current_llm_info = CONFIG_STORE.get(key="current_llm_info")
-        st.success("Current LLM instance: " + current_llm_info["service_provider"] + " / " + current_llm_info["model"])
+        st.success(t("llm.current_instance", provider=current_llm_info["service_provider"], model=current_llm_info["model"]))
     else:
-        st.warning("No LLM instance available")
+        st.warning(t("llm.no_instance"))
 
 llm_configuration_page()
 
 show_llm_instance()
 
-st.caption("ThinkRAG supports `OpenAI` and all compatible LLM API like `DeepSeek`, `Moonshot` or `Zhipu`. You may specify the LLMs you want to use in the `config.py` file.")
-st.caption("It is recommended to use `Ollama` if you need run the system without an Internet connection. Plase refer to the Ollama docs to download and use Ollama models.")
+st.caption(t("llm.provider_caption"))
+st.caption(t("llm.second_caption"))

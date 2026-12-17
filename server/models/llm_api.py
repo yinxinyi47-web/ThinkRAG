@@ -38,11 +38,14 @@ def check_openai_llm(model_name, api_base, api_key) -> bool:
             openai_api_base=api_base, 
             openai_api_key=api_key,
             model_name=model_name,
-            timeout=5,
-            max_retries=1
+            timeout=30,
+            max_retries=2
         )
         response = llm.invoke("Hello, World!")
-        print(response)
+        try:
+            print(response)
+        except Exception:
+            pass
         if response:
             return True
         else:

@@ -40,6 +40,11 @@ MOONSHOT_API_KEY = os.getenv("MOONSHOT_API_KEY", "")
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 
+# DeepSeek 配置：模型列表与访问地址可通过环境变量调整，无需改代码
+#   例：DEEPSEEK_MODELS="deepseek-flash,deepseek-v4-pro"  DEEPSEEK_API_BASE="https://api.deepseek.com/v1/"
+DEEPSEEK_API_BASE = os.getenv("DEEPSEEK_API_BASE", "https://api.deepseek.com/v1/")
+DEEPSEEK_MODELS = [m.strip() for m in os.getenv("DEEPSEEK_MODELS", "deepseek-flash,deepseek-v4-pro").split(",") if m.strip()]
+
 LLM_API_LIST = {
     # Ollama API
     "Ollama": {
@@ -57,8 +62,8 @@ LLM_API_LIST = {
     # DeepSeek API
     "DeepSeek": {
         "api_key": DEEPSEEK_API_KEY,
-        "api_base": "https://api.deepseek.com/v1/",
-        "models": ["deepseek-chat","deepseek-reasoner"],
+        "api_base": DEEPSEEK_API_BASE,
+        "models": DEEPSEEK_MODELS,
         "provider": "DeepSeek",
     },
     # Moonshot API
@@ -127,3 +132,15 @@ DEV_MODE = THINKRAG_ENV == "development"
 
 # For creating IndexManager
 DEFAULT_INDEX_NAME = "knowledge_base"
+
+# ---- Stage 4 存储改造：SQLite + RustFS ----
+# 结构化数据（配置、会话、文档清单）落 SQLite 单文件数据库
+SQLITE_PATH = os.getenv("SQLITE_PATH", os.path.join(STORAGE_DIR, "thinkrag.db"))
+# 上传文件本体存 RustFS（S3 兼容对象存储）；未启动时会报错并在 Storage 页提示
+RUSTFS_ENDPOINT = os.getenv("RUSTFS_ENDPOINT", "http://127.0.0.1:9000")
+RUSTFS_ACCESS_KEY = os.getenv("RUSTFS_ACCESS_KEY", "thinkrag")
+RUSTFS_SECRET_KEY = os.getenv("RUSTFS_SECRET_KEY", "thinkrag-secret")
+RUSTFS_BUCKET = os.getenv("RUSTFS_BUCKET", "thinkrag-files")
+RUSTFS_REGION = os.getenv("RUSTFS_REGION", "us-east-1")
+# 上传文件存储后端：rustfs（默认）| local（切换回本地 data/ 目录）
+FILE_STORAGE = os.getenv("THINKRAG_FILE_STORAGE", "rustfs")

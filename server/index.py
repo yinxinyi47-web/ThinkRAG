@@ -6,7 +6,7 @@ from llama_index.core import VectorStoreIndex, SimpleDirectoryReader
 from server.utils.file import get_save_dir
 from server.stores.strage_context import STORAGE_CONTEXT
 from server.ingestion import AdvancedIngestionPipeline
-from config import DEV_MODE
+from config import DEV_MODE, FILE_STORAGE
 from server.utils_json import sanitize_for_json  # metadata 清洗，避免 Tag 不可序列化
 
 class IndexManager:
@@ -91,11 +91,35 @@ class IndexManager:
     def load_files(self, uploaded_files, chunk_size, chunk_overlap):
         Settings.chunk_size = chunk_size
         Settings.chunk_overlap = chunk_overlap
-        save_dir = get_save_dir()
-        files = [os.path.join(save_dir, file["name"]) for file in uploaded_files]
+        tmp_dir = None
+        if FILE_STORAGE == "rustfs":
+            # 从 RustFS 取回对象到临时目录再交给解析器；data/ 不再作为主路径
+            import tempfile
+            from server.stores import sqlite_store
+            from server.stores.object_store import get_object_bytes, find_object_key
+            from server.utils.file import sanitize_filename
+
+            tmp_dir = tempfile.mkdtemp(prefix="thinkrag_idx_")
+            files = []
+            for file in uploaded_files:
+                key = file.get("object_key") or find_object_key(file["name"])
+                if not key:
+                    raise FileNotFoundError(f"object_key not found for {file['name']}")
+                path = os.path.join(tmp_dir, sanitize_filename(file["name"]))
+                with open(path, "wb") as fh:
+                    fh.write(get_object_bytes(key))
+                files.append(path)
+        else:
+            save_dir = get_save_dir()
+            files = [os.path.join(save_dir, file["name"]) for file in uploaded_files]
         print(files)
         documents = SimpleDirectoryReader(input_files=files).load_data()
         if len(documents) > 0:
+            if FILE_STORAGE == "rustfs":
+                for file in uploaded_files:
+                    key = file.get("object_key") or find_object_key(file["name"])
+                    if key:
+                        sqlite_store.doc_update_status(key, "indexed")
             pipeline = AdvancedIngestionPipeline()
             nodes = pipeline.run(documents=documents)
             index = self.insert_nodes(nodes)
