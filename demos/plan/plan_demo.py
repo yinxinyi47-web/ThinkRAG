@@ -226,7 +226,7 @@ with tabs[0]:
 | 用户、权限 | 用户名、密码哈希 | **SQLite**（`plan_data/app.db` 的 `users` 表） | 结构化、需要事务和唯一约束 |
 | 文件元数据 | 文件名、大小、sha256、归属用户 | **SQLite**（`files` 表） | 可查询、可和用户关联 |
 | 配置文件 | 语言、LLM 路由 | **SQLite**（`settings` 表，键值） | 独立存放，改配置不动代码 |
-| 文件本体 | PDF / Word / txt | **对象存储**（演示里是 `plan_data/objects/` 目录，正式用 **RustFS**） | 大文件、按对象存取、便于多实例共享 |
+| 文件本体 | PDF / Word / txt | **对象存储**（演示程序已接入 **RustFS**，未启动时回退 `plan_data/objects/`） | 大文件、按对象存取、便于多实例共享 |
 | 向量/切片 | 切片、embeddings | 正式方案：**Chroma**（保留）+ SQLite 元数据 | 向量检索有性能优势，不是所有数据都塞进 SQLite |
 """
     )
