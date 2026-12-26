@@ -54,8 +54,15 @@ if not refs:
 
 items = sorted(refs.items(), key=lambda kv: _label(kv[0], kv[1]))
 rids = [rid for rid, _ in items]
-selected = st.selectbox(t("chunks.select_doc"), rids, format_func=lambda rid: _label(rid, refs[rid]))
-info = refs[selected]
+select_key = "chunks_doc_select"
+# 重新切片会删除该文档的旧 ref_doc_id；若控件仍保留旧 id，必须先重置，否则会 KeyError
+if st.session_state.get(select_key) not in rids:
+    st.session_state[select_key] = rids[0]
+selected = st.selectbox(
+    t("chunks.select_doc"), rids, key=select_key,
+    format_func=lambda rid: _label(rid, refs[rid]),
+)
+info = refs.get(selected) or refs[rids[0]]
 node_ids = list(getattr(info, "node_ids", None) or [])
 st.markdown(f"**{t('chunks.chunks_count', count=len(node_ids))}**")
 
