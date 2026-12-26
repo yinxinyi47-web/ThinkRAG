@@ -10,6 +10,7 @@ def handle_file():
 
     st.header(t("file.title"))
     st.caption(t("file.caption"))
+    owner = st.session_state.get("auth_user")
 
     # 显示当前文件存储后端（RustFS / 本地目录）及状态
     ok, info = object_store.rustfs_status()
@@ -23,7 +24,7 @@ def handle_file():
             for selected_file in st.session_state.selected_files:
                 with st.spinner(t("file.uploading", name=selected_file.name)):
                     try:
-                        meta = object_store.save_upload(selected_file)
+                        meta = object_store.save_upload(selected_file, owner=owner)
                         st.session_state.uploaded_files.append({
                             "name": meta["name"],
                             "type": meta["type"],

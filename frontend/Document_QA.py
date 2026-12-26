@@ -4,7 +4,7 @@ import re
 import streamlit as st
 import pandas as pd
 from frontend.i18n import t
-from server.stores.chat_store import CHAT_MEMORY
+from server.stores.chat_store import get_chat_memory
 from llama_index.core.llms import ChatMessage, MessageRole
 from server.engine import create_query_engine
 from server.stores.config_store import CONFIG_STORE
@@ -45,12 +45,15 @@ def simple_format_response_and_sources(response):
 
 def chatbox():
 
+    user = st.session_state.get("auth_user", "guest")
+    chat_memory = get_chat_memory(f"user:{user}")
+
     # Load Q&A history
-    messages = CHAT_MEMORY.get()
+    messages = chat_memory.get()
     if len(messages) == 0:
         # Initialize Q&A record
-        CHAT_MEMORY.put(ChatMessage(role=MessageRole.ASSISTANT, content=t("query.welcome")))
-        messages = CHAT_MEMORY.get()
+        chat_memory.put(ChatMessage(role=MessageRole.ASSISTANT, content=t("query.welcome")))
+        messages = chat_memory.get()
 
     # Show Q&A records
     for message in messages:
@@ -60,7 +63,7 @@ def chatbox():
     if prompt := st.chat_input(t("query.input_placeholder")):
         with st.chat_message(MessageRole.USER):
             st.write(prompt)
-            CHAT_MEMORY.put(ChatMessage(role=MessageRole.USER, content=prompt))
+            chat_memory.put(ChatMessage(role=MessageRole.USER, content=prompt))
         with st.chat_message(MessageRole.ASSISTANT):
             with st.spinner(t("query.thinking")):
                 start_time = time.time()
@@ -103,7 +106,7 @@ def chatbox():
                         df = pd.DataFrame(source_nodes)
                         st.table(df)
                     # store the answer in the chat history
-                    CHAT_MEMORY.put(ChatMessage(role=MessageRole.ASSISTANT, content=response_text))
+                    chat_memory.put(ChatMessage(role=MessageRole.ASSISTANT, content=response_text))
 
 
 def main():

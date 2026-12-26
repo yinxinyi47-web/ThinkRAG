@@ -6,15 +6,23 @@ from llama_index.core import VectorStoreIndex, SimpleDirectoryReader
 from server.utils.file import get_save_dir
 from server.stores.strage_context import STORAGE_CONTEXT
 from server.ingestion import AdvancedIngestionPipeline
-from config import DEV_MODE, FILE_STORAGE
+from config import DEV_MODE, FILE_STORAGE, STORAGE_DIR
 from server.utils_json import sanitize_for_json  # metadata 清洗，避免 Tag 不可序列化
 
 class IndexManager:
-    def __init__(self, index_name):
+    def __init__(self, index_name, storage_context=None, persist_dir=None):
         self.index_name: str = index_name
-        self.storage_context: StorageContext = STORAGE_CONTEXT
+        self.storage_context: StorageContext = storage_context or STORAGE_CONTEXT
+        self.persist_dir: str = persist_dir or STORAGE_DIR
         self.index_id: str = None
         self.index: VectorStoreIndex = None
+
+    def _persist(self):
+        if DEV_MODE:
+            try:
+                self.storage_context.persist(persist_dir=self.persist_dir)
+            except TypeError:
+                self.storage_context.persist()
 
     def check_index_exists(self):
         indices = load_indices_from_storage(self.storage_context)
@@ -32,7 +40,7 @@ class IndexManager:
                                       store_nodes_override=True) # note: no nodes in doc store if using vector database, set store_nodes_override=True to add nodes to doc store
         self.index_id = self.index.index_id
         if DEV_MODE:
-            self.storage_context.persist()
+            self._persist()
         print(f"Created index {self.index.index_id}")
         return self.index
 
@@ -67,7 +75,7 @@ class IndexManager:
         if self.index is not None:
             self.index.insert_nodes(nodes=nodes)
             if DEV_MODE:
-                self.storage_context.persist()                
+                self._persist()
             print(f"Inserted {len(nodes)} nodes into index {self.index.index_id}")
         else:
             self.init_index(nodes=nodes)
@@ -195,5 +203,5 @@ class IndexManager:
     # Delete a document and all related nodes
     def delete_ref_doc(self, ref_doc_id):
         self.index.delete_ref_doc(ref_doc_id=ref_doc_id, delete_from_docstore=True)
-        self.storage_context.persist()
+        self._persist()
         print("Deleted document", ref_doc_id)

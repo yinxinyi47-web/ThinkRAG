@@ -62,13 +62,18 @@ class SQLiteChatStore(BaseChatStore):
         return sqlite_store.chat_keys()
 
 
-def create_chat_memory():
+def get_chat_memory(session_key: str | None = None):
+    """按会话键返回 ChatMemoryBuffer；多用户时用 user:<name> 隔离历史。"""
     from llama_index.core.memory import ChatMemoryBuffer
     return ChatMemoryBuffer.from_defaults(
         token_limit=3000,
         chat_store=SQLiteChatStore(),
-        chat_store_key=CHAT_STORE_KEY,
+        chat_store_key=session_key or CHAT_STORE_KEY,
     )
 
 
-CHAT_MEMORY = create_chat_memory()
+def create_chat_memory():
+    return get_chat_memory()
+
+
+CHAT_MEMORY = get_chat_memory()

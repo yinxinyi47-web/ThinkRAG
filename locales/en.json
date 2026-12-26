@@ -19,7 +19,8 @@
     "embed": "Embed",
     "rerank": "Rerank",
     "storage": "Storage",
-    "advanced": "Advanced"
+    "advanced": "Advanced",
+    "chunks": "Chunks"
   },
   "file": {
     "title": "Load Files",
@@ -80,5 +81,39 @@
     "ollama_running": "🟢 Ollama is running",
     "ollama_help": "Select locally deployed LLM from Ollama",
     "second_caption": "It is recommended to use `Ollama` if you need run the system without an Internet connection. Please refer to the Ollama docs to download and use Ollama models."
+  },
+  "auth": {
+    "login": "Login",
+    "register": "Register",
+    "username": "Username",
+    "password": "Password",
+    "login_btn": "Log in",
+    "register_btn": "Register",
+    "logout": "Log out",
+    "welcome": "Current user: {user}",
+    "login_required": "Please log in or register on the left first.",
+    "login_failed": "Invalid username or password",
+    "register_ok": "Registered. Please log in above.",
+    "user_exists": "Username already exists",
+    "empty_fields": "Username and password are required"
+  },
+  "chunks": {
+    "title": "Knowledge Base Chunks",
+    "caption": "View chunks of each document in your own knowledge base (only your index is visible).",
+    "select_doc": "Select document",
+    "doc_option": "{name} ({count} chunks)",
+    "chunks_count": "{count} chunks in total",
+    "chunk_n": "Chunk {n}",
+    "chars_suffix": "chars",
+    "reslice_title": "Re-slice",
+    "reslice_hint": "Only files uploaded by yourself are supported: old chunks of this document are deleted and re-indexed with the new chunk parameters.",
+    "rebuild_btn": "Re-slice with new parameters",
+    "rebuilding": "Re-slicing and rebuilding the index...",
+    "only_files": "This document is not an uploaded file (or has no object record); re-slicing is not supported.",
+    "rebuild_ok": "Re-sliced and rebuilt: {count} chunks",
+    "rebuild_fail": "Re-slice failed: {error}",
+    "empty": "Your knowledge base has no index yet. Please upload files and build the index on the File page first.",
+    "no_chunks": "No chunks to display for this document.",
+    "more": "Showing the first {n} chunks only"
   }
 }

@@ -1,7 +1,9 @@
 import os
 import pandas as pd
 import streamlit as st
-from config import THINKRAG_ENV, SQLITE_PATH, FILE_STORAGE, RUSTFS_ENDPOINT, RUSTFS_BUCKET, DATA_DIR
+from config import (
+    THINKRAG_ENV, SQLITE_PATH, FILE_STORAGE, RUSTFS_ENDPOINT, RUSTFS_BUCKET, DATA_DIR, STORAGE_DIR,
+)
 from frontend.i18n import t
 from server.stores import object_store
 
@@ -30,7 +32,7 @@ st.dataframe(
         },
         {
             "层": "向量索引 / Vector index",
-            "配置": "storage/ (SimpleVectorStore/persisted JSON)",
+            "配置": f"{STORAGE_DIR}/users/<user>/ (each user has an isolated SimpleVectorStore/index)",
             "状态": "✅",
         },
     ]),
@@ -40,11 +42,13 @@ st.dataframe(
 st.divider()
 st.info("You are running ThinkRAG in " + THINKRAG_ENV + " mode.")
 st.dataframe(data={
-    "Storage Type": ["Vector Store", "Doc Store", "Index Store", "Chat Store", "Config Store"],
+    "Storage Type": ["Vector Store", "Doc Store", "Index Store", "Chat Store", "Config Store", "User Store"],
     "Development / Stage 4": ["Simple Vector Store", "Simple Document Store", "Simple Index Store",
-                              "SQLite (chat_messages)", "SQLite (config)"],
+                              "SQLite (chat_messages, key = user:<name>)", "SQLite (config)",
+                              "SQLite (users; documents.owner)"],
 }, hide_index=True)
 if not ok_rustfs:
     st.warning("RustFS 不可用：请先启动 RustFS（E:\\rustfs\\start_rustfs.ps1），"
                "或设置环境变量 THINKRAG_FILE_STORAGE=local 切回本地 data/ 目录。")
-st.caption("`Development Mode` uses local storage. Stage 4: 文件本体存 RustFS，配置/会话/文档清单存 SQLite (storage/thinkrag.db)。")
+st.caption("`Development Mode` uses local storage. 文件本体存 RustFS，配置/会话/文档清单/用户存 SQLite "
+           "(storage/thinkrag.db)；每个用户的知识库索引独立存放在 storage/users/<user>/。")

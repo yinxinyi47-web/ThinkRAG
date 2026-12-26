@@ -3,6 +3,7 @@ import time
 from math import ceil
 import pandas as pd
 import streamlit as st
+from frontend.i18n import t
 
 def get_unique_files_info(ref_doc_info):
     docs = []
@@ -47,8 +48,11 @@ def handle_knowledgebase():
     st.header("Manage Knowledge Base")
     st.caption("Manage documents and web urls in your knowledge base.")
         
-    from server.stores.strage_context import STORAGE_CONTEXT
-    doc_store = STORAGE_CONTEXT.docstore
+    index_manager = st.session_state.get("index_manager")
+    if index_manager is None:
+        st.warning(t("auth.login_required"))
+        return
+    doc_store = index_manager.storage_context.docstore
     if len(doc_store.docs) > 0:
         ref_doc_info = doc_store.get_all_ref_doc_info()
         unique_files= get_unique_files_info(ref_doc_info)
@@ -131,5 +135,4 @@ def handle_knowledgebase():
         st.write("Knowledge base is empty")
 
 handle_knowledgebase()
-
 

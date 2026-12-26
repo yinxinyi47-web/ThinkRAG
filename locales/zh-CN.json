@@ -19,7 +19,8 @@
     "embed": "嵌入模型",
     "rerank": "重排模型",
     "storage": "存储",
-    "advanced": "高级"
+    "advanced": "高级",
+    "chunks": "切片"
   },
   "file": {
     "title": "加载文件",
@@ -80,5 +81,39 @@
     "ollama_running": "🟢 Ollama 正在运行",
     "ollama_help": "从 Ollama 选择本地部署的模型",
     "second_caption": "如果需要完全离线运行，建议使用 Ollama：先下载并运行 Ollama 模型，详见 Ollama 文档。"
+  },
+  "auth": {
+    "login": "登录",
+    "register": "注册",
+    "username": "用户名",
+    "password": "密码",
+    "login_btn": "登录",
+    "register_btn": "注册",
+    "logout": "退出登录",
+    "welcome": "当前用户：{user}",
+    "login_required": "请先在左侧登录或注册账号。",
+    "login_failed": "用户名或密码错误",
+    "register_ok": "注册成功，请在上方登录。",
+    "user_exists": "用户名已存在",
+    "empty_fields": "用户名和密码不能为空"
+  },
+  "chunks": {
+    "title": "知识库切片",
+    "caption": "查看当前用户知识库中每个文档的切片；仅本人索引可见。",
+    "select_doc": "选择文档",
+    "doc_option": "{name}（{count} 个切片）",
+    "chunks_count": "共 {count} 个切片",
+    "chunk_n": "切片 {n}",
+    "chars_suffix": "字",
+    "reslice_title": "重新切片",
+    "reslice_hint": "仅支持本人上传的文件：会删除该文档的旧切片，按新的 chunk 参数重新切分并重建索引。",
+    "rebuild_btn": "按新参数重新切片",
+    "rebuilding": "正在重新切片并重建索引，请稍候…",
+    "only_files": "该文档不是本地上传的文件（或找不到对象记录），不支持重新切片。",
+    "rebuild_ok": "已重新切片并重建索引，共 {count} 个切片",
+    "rebuild_fail": "重新切片失败：{error}",
+    "empty": "当前用户的知识库还没有索引。请先在“文件”页上传并建立索引。",
+    "no_chunks": "该文档没有可显示的切片。",
+    "more": "仅显示前 {n} 个切片"
   }
 }

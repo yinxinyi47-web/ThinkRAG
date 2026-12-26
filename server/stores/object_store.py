@@ -71,7 +71,7 @@ def backend_name() -> str:
     return "本地目录"
 
 
-def save_upload(uploaded_file) -> dict:
+def save_upload(uploaded_file, owner: str | None = None) -> dict:
     """保存上传文件本体，并在 SQLite documents 表登记一条记录。
 
     返回 {name, type, size, object_key, doc_id}
@@ -89,7 +89,10 @@ def save_upload(uploaded_file) -> dict:
         with open(os.path.join(DATA_DIR, safe), "wb") as fh:
             fh.write(data)
         object_key = safe
-    doc_id = sqlite_store.doc_add(safe, getattr(uploaded_file, "type", ""), len(data), object_key, "uploaded")
+    doc_id = sqlite_store.doc_add(
+        safe, getattr(uploaded_file, "type", ""), len(data), object_key,
+        "uploaded", owner=owner,
+    )
     return {"name": safe, "type": getattr(uploaded_file, "type", ""), "size": len(data),
             "object_key": object_key, "doc_id": doc_id}
 
@@ -116,9 +119,9 @@ def delete_object(object_key: str) -> None:
     sqlite_store.doc_delete(object_key)
 
 
-def find_object_key(filename: str) -> str | None:
+def find_object_key(filename: str, owner: str | None = None) -> str | None:
     """按文件名找最近的 object_key（用于旧 uploaded_files 只带 name 的情况）。"""
-    for row in sqlite_store.doc_list():
+    for row in sqlite_store.doc_list(owner=owner):
         if row["filename"] == filename:
             return row["object_key"]
     return None

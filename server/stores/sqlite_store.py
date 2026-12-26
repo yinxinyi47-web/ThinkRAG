@@ -1,16 +1,19 @@
-"""Stage 4 存储改造：本地 SQLite 数据库。
+"""本地 SQLite 数据库。
 
-三张表：
+表：
   config         键 -> JSON 值（替代 storage/config_store.json）
   chat_messages  会话消息（替代内存 SimpleChatStore）
-  documents      上传文件清单（文件名、类型、大小、object_key、状态）
+  documents      上传文件清单（文件名、类型、大小、object_key、状态、owner）
+  users          多用户账号（用户名、加盐密码哈希）
 
 数据库文件默认 storage/thinkrag.db，可用环境变量 SQLITE_PATH 覆盖。
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import secrets
 import sqlite3
 import threading
 from datetime import datetime
@@ -65,15 +68,36 @@ def init_db() -> None:
                     size INTEGER,
                     object_key TEXT,
                     status TEXT NOT NULL DEFAULT 'uploaded',
+                    owner TEXT,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    salt TEXT NOT NULL,
+                    pwd_hash TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
                 """
             )
             conn.commit()
             _INITIALIZED = True
+            _ensure_columns(conn)
             _migrate_legacy_config(conn)
         finally:
             conn.close()
+
+
+def _ensure_columns(conn: sqlite3.Connection) -> None:
+    """对旧库补列（documents.owner）。"""
+    try:
+        cols = [r["name"] for r in conn.execute("PRAGMA table_info(documents)")]
+        if "owner" not in cols:
+            conn.execute("ALTER TABLE documents ADD COLUMN owner TEXT")
+            conn.commit()
+            print("Added documents.owner column")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] ensure columns skipped: {exc}")
 
 
 def _migrate_legacy_config(conn: sqlite3.Connection) -> None:
@@ -197,14 +221,14 @@ def chat_keys() -> list[str]:
 
 # ---------------- documents ----------------
 def doc_add(filename: str, file_type: str | None, size: int | None,
-            object_key: str | None, status: str = "uploaded") -> int:
+            object_key: str | None, status: str = "uploaded", owner: str | None = None) -> int:
     init_db()
     conn = get_conn()
     try:
         cur = conn.execute(
-            "INSERT INTO documents(filename, file_type, size, object_key, status, created_at) "
-            "VALUES (?,?,?,?,?,?)",
-            (filename, file_type, size, object_key, status, _now()),
+            "INSERT INTO documents(filename, file_type, size, object_key, status, owner, created_at) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (filename, file_type, size, object_key, status, owner, _now()),
         )
         conn.commit()
         return int(cur.lastrowid)
@@ -222,11 +246,13 @@ def doc_update_status(object_key: str, status: str) -> None:
         conn.close()
 
 
-def doc_list() -> list[sqlite3.Row]:
+def doc_list(owner: str | None = None) -> list[sqlite3.Row]:
     init_db()
     conn = get_conn()
     try:
-        return conn.execute("SELECT * FROM documents ORDER BY id DESC").fetchall()
+        if owner is None:
+            return conn.execute("SELECT * FROM documents ORDER BY id DESC").fetchall()
+        return conn.execute("SELECT * FROM documents WHERE owner=? ORDER BY id DESC", (owner,)).fetchall()
     finally:
         conn.close()
 
@@ -237,5 +263,69 @@ def doc_delete(object_key: str) -> None:
     try:
         conn.execute("DELETE FROM documents WHERE object_key=?", (object_key,))
         conn.commit()
+    finally:
+        conn.close()
+
+
+# ---------------- users ----------------
+def user_add(username: str, password: str) -> tuple[bool, str]:
+    """注册用户；返回 (是否成功, ok/exists/empty)。"""
+    username = (username or "").strip()
+    if not username or not password:
+        return False, "empty"
+    init_db()
+    conn = get_conn()
+    try:
+        row = conn.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()
+        if row:
+            return False, "exists"
+        salt = secrets.token_hex(16)
+        pwd_hash = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), salt.encode("utf-8"), 120000
+        ).hex()
+        conn.execute(
+            "INSERT INTO users(username, salt, pwd_hash, created_at) VALUES (?,?,?,?)",
+            (username, salt, pwd_hash, _now()),
+        )
+        conn.commit()
+        return True, "ok"
+    finally:
+        conn.close()
+
+
+def user_verify(username: str, password: str) -> bool:
+    username = (username or "").strip()
+    if not username or not password:
+        return False
+    init_db()
+    conn = get_conn()
+    try:
+        row = conn.execute(
+            "SELECT salt, pwd_hash FROM users WHERE username=?", (username,)
+        ).fetchone()
+        if not row:
+            return False
+        pwd_hash = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), row["salt"].encode("utf-8"), 120000
+        ).hex()
+        return secrets.compare_digest(pwd_hash, row["pwd_hash"])
+    finally:
+        conn.close()
+
+
+def user_exists(username: str) -> bool:
+    init_db()
+    conn = get_conn()
+    try:
+        return bool(conn.execute("SELECT 1 FROM users WHERE username=?", ((username or "").strip(),)).fetchone())
+    finally:
+        conn.close()
+
+
+def user_list() -> list[str]:
+    init_db()
+    conn = get_conn()
+    try:
+        return [r["username"] for r in conn.execute("SELECT username FROM users ORDER BY id")]
     finally:
         conn.close()
