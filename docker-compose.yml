@@ -1,0 +1,17 @@
+services:
+  thinkrag:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: thinkrag:lab
+    container_name: thinkrag
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    volumes:
+      - ./localmodels:/app/localmodels
+      - ./storage:/app/storage
+      - ./data:/app/data
+      - ./.chroma:/app/.chroma
+    restart: unless-stopped

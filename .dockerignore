@@ -1,0 +1,14 @@
+# 不进入构建上下文
+.venv
+venv
+localmodels
+storage
+data
+.chroma
+.git
+__pycache__
+*.pyc
+*.pyo
+smoke_test.py
+docs/*.png
+
